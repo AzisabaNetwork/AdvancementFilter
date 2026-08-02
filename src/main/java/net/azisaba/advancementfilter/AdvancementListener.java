@@ -1,10 +1,10 @@
 package net.azisaba.advancementfilter;
 
-import net.md_5.bungee.api.ChatColor;
-import net.md_5.bungee.api.chat.ComponentBuilder;
-import net.md_5.bungee.api.chat.HoverEvent;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.chat.TranslatableComponent;
+import io.papermc.paper.advancement.AdvancementDisplay;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.advancement.Advancement;
 import org.bukkit.entity.Player;
@@ -12,8 +12,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
-
-import java.lang.reflect.Method;
 
 public class AdvancementListener implements Listener {
     private final ConfigManager config;
@@ -25,76 +23,57 @@ public class AdvancementListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onAdvancement(PlayerAdvancementDoneEvent event) {
         Player achiever = event.getPlayer();
-        String key = event.getAdvancement().getKey().getKey();
+        Advancement advancement = event.getAdvancement();
+        AdvancementDisplay display = advancement.getDisplay();
 
-        if (key.startsWith("recipes/") || key.endsWith("/root")) return;
-
-        ChatColor color = ChatColor.GREEN;
-        String type = "task";
-
-        try {
-            Method getHandle = event.getAdvancement().getClass().getMethod("getHandle");
-            Object nmsAdvancement = getHandle.invoke(event.getAdvancement());
-            Object displayInfo = null;
-            for (Method m : nmsAdvancement.getClass().getMethods()) {
-                if (m.getReturnType().getSimpleName().equals("AdvancementDisplay")) {
-                    displayInfo = m.invoke(nmsAdvancement);
-                    break;
-                }
-            }
-            if (displayInfo != null) {
-                Object frameType = null;
-                for (Method m : displayInfo.getClass().getMethods()) {
-                    if (m.getReturnType().getSimpleName().equals("AdvancementFrameType")) {
-                        frameType = m.invoke(displayInfo);
-                        break;
-                    }
-                }
-                if (frameType != null) {
-                    String frameName = frameType.toString();
-                    if (frameName.equalsIgnoreCase("CHALLENGE")) {
-                        color = ChatColor.DARK_PURPLE;
-                        type = "challenge";
-                    } else if (frameName.equalsIgnoreCase("GOAL")) {
-                        color = ChatColor.AQUA;
-                        type = "goal";
-                    }
-                }
-            }
-        } catch (Exception e) {
-            if (key.contains("monsters_hunted") || key.contains("adventuring_time")) {
-                color = ChatColor.DARK_PURPLE;
-                type = "challenge";
-            }
+        if (display == null || !display.doesAnnounceToChat()) {
+            return;
         }
 
-        String titleKey = "advancements." + key.replace("/", ".") + ".title";
-        String descKey = "advancements." + key.replace("/", ".") + ".description";
+        String key = advancement.getKey().getKey();
+        if (key.startsWith("recipes/") || key.endsWith("/root")) {
+            return;
+        }
 
-        TranslatableComponent advTitle = new TranslatableComponent(titleKey);
-        advTitle.setColor(color);
+        TextColor color;
+        String typeStr;
 
-        ComponentBuilder hoverBuilder = new ComponentBuilder("");
-        hoverBuilder.append(new TranslatableComponent(titleKey)).color(color).append("\n");
-        hoverBuilder.append(new TranslatableComponent(descKey)).color(ChatColor.WHITE);
+        AdvancementDisplay.Frame frame = display.frame();
+        if (frame == AdvancementDisplay.Frame.CHALLENGE) {
+            color = NamedTextColor.DARK_PURPLE;
+            typeStr = "challenge";
+        } else if (frame == AdvancementDisplay.Frame.GOAL) {
+            color = NamedTextColor.AQUA;
+            typeStr = "goal";
+        } else {
+            color = NamedTextColor.GREEN;
+            typeStr = "task";
+        }
 
-        advTitle.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverBuilder.create()));
+        Component title = display.title();
+        Component description = display.description();
 
-        TextComponent bracketedAdv = new TextComponent("[");
-        bracketedAdv.setColor(color);
-        bracketedAdv.addExtra(advTitle);
-        bracketedAdv.addExtra("]");
+        Component hoverComponent = Component.text()
+                .append(title.color(color))
+                .append(Component.newline())
+                .append(description.color(NamedTextColor.WHITE))
+                .build();
 
-        TranslatableComponent finalMsg = new TranslatableComponent("chat.type.advancement." + type,
-                achiever.getDisplayName(), bracketedAdv);
+        Component bracketedAdv = Component.text("[")
+                .color(color)
+                .append(title.color(color))
+                .append(Component.text("]"))
+                .hoverEvent(HoverEvent.showText(hoverComponent));
+
+        Component finalMsg = Component.translatable(
+                "chat.type.advancement." + typeStr,
+                achiever.displayName(),
+                bracketedAdv
+        );
 
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-            if (onlinePlayer.getUniqueId().equals(achiever.getUniqueId())) {
-                onlinePlayer.spigot().sendMessage(finalMsg);
-                continue;
-            }
-            if (!config.isHidden(onlinePlayer.getUniqueId())) {
-                onlinePlayer.spigot().sendMessage(finalMsg);
+            if (onlinePlayer.getUniqueId().equals(achiever.getUniqueId()) || !config.isHidden(onlinePlayer.getUniqueId())) {
+                onlinePlayer.sendMessage(finalMsg);
             }
         }
     }

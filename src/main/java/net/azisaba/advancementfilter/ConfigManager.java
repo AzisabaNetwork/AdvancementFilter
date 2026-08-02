@@ -47,6 +47,6 @@ public class ConfigManager {
     public void toggle(UUID uuid) {
         if (hiddenPlayers.contains(uuid)) hiddenPlayers.remove(uuid);
         else hiddenPlayers.add(uuid);
-        save(); // 変更のたびに保存
+        save();
     }
 }

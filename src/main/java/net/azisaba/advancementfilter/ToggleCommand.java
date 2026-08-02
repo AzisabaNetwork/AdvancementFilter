@@ -1,5 +1,7 @@
 package net.azisaba.advancementfilter;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -15,16 +17,24 @@ public class ToggleCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!(sender instanceof Player)) {
-            sender.sendMessage("このコマンドはプレイヤーのみ実行可能です。");
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(Component.text("このコマンドはプレイヤーのみ実行可能です。", NamedTextColor.RED));
             return true;
         }
 
-        Player player = (Player) sender;
         config.toggle(player.getUniqueId());
 
         boolean hidden = config.isHidden(player.getUniqueId());
-        player.sendMessage("§f進捗通知を" + (hidden ? "§c非表示" : "§a表示") + "§fに設定しました。");
+        Component status = hidden
+                ? Component.text("非表示", NamedTextColor.RED)
+                : Component.text("表示", NamedTextColor.GREEN);
+
+        Component message = Component.text("進捗通知を")
+                .color(NamedTextColor.WHITE)
+                .append(status)
+                .append(Component.text("に設定しました。", NamedTextColor.WHITE));
+
+        player.sendMessage(message);
         return true;
     }
 }
