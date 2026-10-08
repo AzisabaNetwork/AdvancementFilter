@@ -118,6 +118,13 @@ CLASSPATH="\\\"\\\""
 
 
 # Determine the Java command to use to start the JVM.
+if [ -z "$JAVA_HOME" ] ; then
+    if [ -x "/c/Program Files/Java/jdk-21.0.11/bin/java" ]; then
+        JAVA_HOME="/c/Program Files/Java/jdk-21.0.11"
+    elif [ -x "C:/Program Files/Java/jdk-21.0.11/bin/java.exe" ]; then
+        JAVA_HOME="C:/Program Files/Java/jdk-21.0.11"
+    fi
+fi
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
         # IBM's JDK on AIX uses strange locations for the executables

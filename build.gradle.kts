@@ -1,5 +1,7 @@
 plugins {
     java
+    kotlin("jvm") version "2.0.21"
+    id("com.gradleup.shadow") version "8.3.6"
 }
 
 group = "net.azisaba"
@@ -19,16 +21,20 @@ repositories {
 
 dependencies {
     compileOnly("com.destroystokyo.paper:paper-api:1.15.2-R0.1-SNAPSHOT")
+    implementation(kotlin("stdlib-jdk8"))
 }
 
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(8))
-    }
+val targetJavaVersion = 8
+kotlin {
+    jvmToolchain(targetJavaVersion)
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    options.encoding = "UTF-8"
+tasks.shadowJar {
+    archiveClassifier.set("")
+}
+
+tasks.build {
+    dependsOn("shadowJar")
 }
 
 tasks.processResources {

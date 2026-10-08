@@ -1,30 +1,22 @@
-package net.azisaba.advancementfilter;
+package net.azisaba.advancementfilter
 
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
+import org.bukkit.command.Command
+import org.bukkit.command.CommandExecutor
+import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
 
-public class ToggleCommand implements CommandExecutor {
+class ToggleCommand(private val config: ConfigManager) : CommandExecutor {
 
-    private final ConfigManager config;
-
-    public ToggleCommand(ConfigManager config) {
-        this.config = config;
-    }
-
-    @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!(sender instanceof Player)) {
-            sender.sendMessage("このコマンドはプレイヤーのみ実行可能です。");
-            return true;
+    override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
+        if (sender !is Player) {
+            sender.sendMessage("このコマンドはプレイヤーのみ実行可能です。")
+            return true
         }
 
-        Player player = (Player) sender;
-        config.toggle(player.getUniqueId());
+        config.toggle(sender.uniqueId)
 
-        boolean hidden = config.isHidden(player.getUniqueId());
-        player.sendMessage("§f進捗通知を" + (hidden ? "§c非表示" : "§a表示") + "§fに設定しました。");
-        return true;
+        val hidden = config.isHidden(sender.uniqueId)
+        sender.sendMessage("§f進捗通知を" + (if (hidden) "§c非表示" else "§a表示") + "§fに設定しました。")
+        return true
     }
 }
